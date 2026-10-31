@@ -2,20 +2,23 @@ import { describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 
 import {
+  configResponse,
   fakeAdminEndpoint,
   fakeMemberCustomFields,
   fakeMembers,
   member,
   renderAdminApp,
+  settleAnimations,
 } from '@test-utils/acceptance';
 import { importMembersScreen } from './import-members.screen';
 import { membersScreen } from './members.screen';
 import type { MemberCustomField } from '@tryghost/admin-x-framework/api/member-custom-fields';
+import { CUSTOM_NAMESPACE, KeySchema } from '@tryghost/metafield-types/identity';
 
-// Both flags: the redesigned dialog is what this file exercises, and custom fields are what it
-// exercises it for. They are separate switches — the redesign ships without custom fields.
-const FLAGS = { labs: { membersImportRedesign: true, membersCustomFields: true } };
-const WITHOUT_CUSTOM_FIELDS = { labs: { membersImportRedesign: true } };
+// The import dialog is served to everyone now, so custom fields are the only switch left, and
+// the dialog has to hold up on either side of it.
+const FLAGS = { labs: { membersCustomFields: true } };
+const WITHOUT_CUSTOM_FIELDS = { labs: {} };
 
 // A `nickname` column no defined field matches, alongside the columns auto-detection claims.
 // `name` is present deliberately: it takes the /name/i heuristic, which would otherwise map
@@ -53,8 +56,8 @@ function fakeCustomFieldsWorld(definedFields: MemberCustomField[] = []) {
       body as { members_metafields: Array<{ name: string; type: MemberCustomField['type'] }> }
     ).members_metafields;
     const field: MemberCustomField = {
-      namespace: 'custom',
-      key: input.name.trim().toLowerCase().replace(/\s+/g, '-'),
+      namespace: CUSTOM_NAMESPACE,
+      key: KeySchema.parse(input.name.trim().toLowerCase().replace(/\s+/g, '_')),
       name: input.name.trim(),
       type: input.type,
       status: 'active',
@@ -70,8 +73,8 @@ function fakeCustomFieldsWorld(definedFields: MemberCustomField[] = []) {
 
 /** A field the site has already defined, for proving what an import does and does not offer. */
 const NICKNAME_FIELD: MemberCustomField = {
-  namespace: 'custom',
-  key: 'nickname',
+  namespace: CUSTOM_NAMESPACE,
+  key: KeySchema.parse('nickname'),
   name: 'Nickname',
   type: 'short_text',
   status: 'active',
@@ -100,6 +103,11 @@ async function openMappingStep(csv: string = CSV) {
   await importMembersScreen
     .fileInput()
     .upload(new File([csv], 'members.csv', { type: 'text/csv' }));
+
+  // File selection starts an asynchronous parse and widens the dialog. Wait
+  // for the mapping controls, then settle their motion before the first click.
+  await expect.element(importMembersScreen.fieldSelect('email')).toBeVisible();
+  await settleAnimations(importMembersScreen.dialog().element());
 }
 
 const fieldSelect = importMembersScreen.fieldSelect;
@@ -108,6 +116,7 @@ const importToggle = importMembersScreen.importToggle;
 
 async function openCreateForm(column: string) {
   await importToggle(column).click();
+  await expect.element(importToggle(column)).toBeChecked();
   await fieldSelect(column).click();
   await importMembersScreen.addCustomFieldOption().click();
 }
@@ -397,6 +406,7 @@ describe('Import members custom fields', () => {
     // `name` is auto-detected, so this deselects a column that has a field; the three
     // undetected columns are already out, having nothing to import them as.
     await importToggle('name').click();
+    await expect.element(importToggle('name')).not.toBeChecked();
     await importMembersScreen.importButton(1).click();
 
     await expect
@@ -714,8 +724,15 @@ describe('Import members custom fields', () => {
 
     // Dismissed without answering which part the column holds.
     await expect.element(importMembersScreen.option('Shipping address (City)')).toBeVisible();
+    // Visible options can precede Radix registering the reopened picker as the active
+    // layer. Wait for an actionable input before Escape, or it can reach the import dialog.
+    await importMembersScreen.searchFieldsInput().click();
+    await expect.element(importMembersScreen.searchFieldsInput()).toHaveFocus();
     await userEvent.keyboard('{Escape}');
 
+    await expect.element(importMembersScreen.searchFieldsInput()).not.toBeInTheDocument();
+    await expect.element(fieldSelect('city')).toHaveFocus();
+    await expect.element(importMembersScreen.leaveConfirmationText()).not.toBeInTheDocument();
     await importMembersScreen.importButton(1).click();
     await expect
       .element(importMembersScreen.messageText(/Choose a field for "city"/))
@@ -799,6 +816,23 @@ describe('Import members custom fields', () => {
 
       // The offer to add a field was the list's only force-mounted item, so without it a
       // fruitless search would leave the list blank with nothing said.
+      await expect.element(importMembersScreen.addCustomFieldOption()).not.toBeInTheDocument();
+      await expect.element(importMembersScreen.messageText('No fields found.')).toBeVisible();
+    });
+
+    // While the host switches custom fields off every field reads as archived, so there is
+    // none to map onto, and the server would refuse a new one.
+    it('offers no way to make a field while the host switches custom fields off', async () => {
+      fakeCustomFieldsWorld();
+      const config = configResponse(FLAGS);
+      config.config.hostSettings = { limits: { limitCustomFields: { disabled: true } } };
+      await renderAdminApp('/members', { ...FLAGS, boot: { browseConfig: { response: config } } });
+      await openMappingStep();
+
+      await importToggle('nickname').click();
+      await fieldSelect('nickname').click();
+      await userEvent.fill(importMembersScreen.searchFieldsInput(), 'zzzz');
+
       await expect.element(importMembersScreen.addCustomFieldOption()).not.toBeInTheDocument();
       await expect.element(importMembersScreen.messageText('No fields found.')).toBeVisible();
     });

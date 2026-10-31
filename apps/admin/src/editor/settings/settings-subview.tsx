@@ -35,11 +35,18 @@ export function SettingsSubview({
   contentClassName,
   children,
 }: SettingsSubviewProps) {
-  const { open, show, close } = useSubviews();
+  const { open, requested, show, close } = useSubviews();
   const isOpen = open?.id === id;
   const backRef = useRef<HTMLButtonElement>(null);
   const rowRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
+
+  // The panel was asked to show this section, such as to reach a field a save refused.
+  useEffect(() => {
+    if (requested === id && !isOpen) {
+      show({ id, title });
+    }
+  }, [id, isOpen, requested, show, title]);
 
   // Opening moves the writer into the pane; closing puts them back on the row
   // they opened it from, rather than at the top of the document.
@@ -56,7 +63,7 @@ export function SettingsSubview({
   if (isOpen) {
     return (
       <>
-        <div className="sticky top-0 z-10 bg-sidebar">
+        <Box className="z-10 shrink-0 bg-sidebar">
           <Inline align="center" className="px-4 py-3" gap="sm">
             <Button
               ref={backRef}
@@ -74,9 +81,12 @@ export function SettingsSubview({
             </Text>
             <Box aria-hidden="true" className="size-(--editor-settings-toggle-width) shrink-0" />
           </Inline>
-        </div>
+        </Box>
         <Stack
-          className={cn('px-5 py-4', contentClassName)}
+          className={cn(
+            'min-h-0 flex-1 overflow-y-auto px-5 py-4 [&>*]:shrink-0',
+            contentClassName,
+          )}
           data-testid={settingsSubviewPane}
           gap="lg"
         >

@@ -1,5 +1,7 @@
 export {};
 
+import { afterEach, beforeEach, describe, it } from 'vitest';
+
 const assert = require('node:assert/strict');
 const sinon = require('sinon');
 const errors = require('@tryghost/errors');

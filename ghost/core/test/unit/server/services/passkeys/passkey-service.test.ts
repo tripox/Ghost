@@ -1,5 +1,7 @@
 export {};
 
+import { afterEach, beforeEach, describe, it } from 'vitest';
+
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const sinon = require('sinon');

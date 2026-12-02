@@ -52,6 +52,7 @@ export default combineNonTransactionalMigrations(
       nullable: false,
       references: 'products.id',
     },
-    '@@UNIQUE_CONSTRAINTS@@': [['automation_id', 'product_id']],
+    // Managed MySQL requires a primary key in the CREATE TABLE statement.
+    '@@PRIMARY_KEY@@': ['automation_id', 'product_id'],
   }),
 );

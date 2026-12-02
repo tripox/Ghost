@@ -19,13 +19,14 @@ import {
   InputGroupInput,
 } from '@tryghost/shade/components';
 import {
+  isPasskeyRequiredError,
   isTwoFactorRequiredError,
   useAddSession,
   useVerifySession,
 } from '@tryghost/admin-x-framework/api/session';
 import { JSONError, UnauthorizedError } from '@tryghost/admin-x-framework/errors';
 import { editorReauthDialog } from '@tryghost/test-data/selectors/editor';
-import { ResendCodeButton } from '@/auth/api';
+import { browserSupportsWebAuthn, ResendCodeButton, useStaffPasskey } from '@/auth/api';
 import { EDITOR_CONFIRM_DIALOG_LAYER } from '@/editor/layering';
 
 export interface ReauthDialogProps {
@@ -36,7 +37,7 @@ export interface ReauthDialogProps {
   onAbandoned: () => void;
 }
 
-type Step = { kind: 'password' } | { kind: 'verify'; newDevice: boolean };
+type Step = { kind: 'password' } | { kind: 'verify'; newDevice: boolean } | { kind: 'passkey' };
 
 const PASSWORD_REQUIRED = 'Please enter a password';
 const SIGN_IN_FAILED = 'Couldn’t sign in. Please try again.';
@@ -67,6 +68,7 @@ interface ReauthFormProps {
 function ReauthForm({ email, passwordRef, onSucceeded }: ReauthFormProps) {
   const { mutateAsync: addSession } = useAddSession();
   const { mutateAsync: verifySession } = useVerifySession();
+  const authenticateWithPasskey = useStaffPasskey();
   const [step, setStep] = useState<Step>({ kind: 'password' });
   const [password, setPassword] = useState('');
   const [token, setToken] = useState('');
@@ -101,6 +103,10 @@ function ReauthForm({ email, passwordRef, onSucceeded }: ReauthFormProps) {
       }
     } catch (caught) {
       if (!mounted.current) {
+        return;
+      }
+      if (isPasskeyRequiredError(caught)) {
+        setStep({ kind: 'passkey' });
         return;
       }
       if (isTwoFactorRequiredError(caught)) {
@@ -147,6 +153,25 @@ function ReauthForm({ email, passwordRef, onSucceeded }: ReauthFormProps) {
     }
   };
 
+  const submitPasskey = async () => {
+    setSubmitting(true);
+    setError(null);
+    try {
+      await authenticateWithPasskey();
+      if (mounted.current) {
+        onSucceeded();
+      }
+    } catch {
+      if (mounted.current) {
+        setError('Could not verify the passkey. Please try again.');
+      }
+    } finally {
+      if (mounted.current) {
+        setSubmitting(false);
+      }
+    }
+  };
+
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (submitting) {
@@ -155,6 +180,33 @@ function ReauthForm({ email, passwordRef, onSucceeded }: ReauthFormProps) {
     setError(null);
     void (step.kind === 'password' ? submitPassword() : submitToken());
   };
+
+  if (step.kind === 'passkey') {
+    const supported = browserSupportsWebAuthn();
+    return (
+      <>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Verify with your passkey</AlertDialogTitle>
+          <AlertDialogDescription>
+            {supported
+              ? 'Verify your session to continue editing.'
+              : 'Passkeys are unavailable in this browser.'}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        {error && <FieldError>{error}</FieldError>}
+        <AlertDialogFooter>
+          <AlertDialogCancel asChild>
+            <Button disabled={submitting} variant="outline">
+              Cancel
+            </Button>
+          </AlertDialogCancel>
+          <Button disabled={submitting || !supported} onClick={() => void submitPasskey()}>
+            {submitting ? 'Verifying…' : 'Use a passkey'}
+          </Button>
+        </AlertDialogFooter>
+      </>
+    );
+  }
 
   if (step.kind === 'verify') {
     return (

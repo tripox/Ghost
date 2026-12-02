@@ -8,6 +8,7 @@ import {
   useSetupStatus as useSetupStatusQuery,
 } from '@tryghost/admin-x-framework/api/authentication';
 import {
+  isPasskeyRequiredError,
   isTwoFactorRequiredError,
   useAddSession,
   useDeleteSession,
@@ -139,6 +140,9 @@ export function useGhostAuthClient(): AuthClient {
             await addSession({ username: email, password });
             return { data: { redirect: false }, error: null };
           } catch (error) {
+            if (isPasskeyRequiredError(error)) {
+              return { data: { passkeyRequired: true }, error: null };
+            }
             if (isTwoFactorRequiredError(error)) {
               const code = error.data?.errors?.[0]?.code;
               return {

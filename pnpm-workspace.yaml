@@ -88,6 +88,8 @@ catalog:
   '@storybook/preact-vite': 10.6.6
   '@storybook/react': 10.6.6
   '@storybook/react-vite': 10.6.6
+  '@simplewebauthn/browser': 13.3.0
+  '@simplewebauthn/server': 13.3.2
   '@tailwindcss/postcss': 4.3.3
   '@tailwindcss/vite': 4.3.3
   '@tanstack/react-query': 5.108.4

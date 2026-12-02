@@ -16,6 +16,7 @@ const settingsCache = require('../../../shared/settings-cache');
 const { GhostMailer } = require('../../lib/mail');
 const { t } = require('../../../shared/i18n');
 const models = require('../../models');
+const passkeys = require('../../services/passkeys');
 const { blogIcon } = require('../../lib/image');
 const spamPrevention: SpamPrevention = require('../../web/shared/middleware/api/spam-prevention');
 
@@ -165,7 +166,11 @@ async function initSession(req: Req, res: Response, next: NextFunction) {
 }
 
 export default {
-  ...createSessionMiddleware({ sessionService }),
+  ...createSessionMiddleware({
+    sessionService,
+    passkeys,
+    getAdminOrigin: () => urlUtils.getAdminOrigin(),
+  }),
   createSessionFromToken,
   initSession,
   getOriginOfRequest,

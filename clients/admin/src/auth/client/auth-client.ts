@@ -31,6 +31,7 @@ export type AuthResult<T> = { data: T; error: null } | { data: null; error: Auth
 
 export type SignInData =
   | { redirect: false }
+  | { passkeyRequired: true }
   | {
       twoFactorRedirect: true;
       twoFactorMethods: ['otp'];

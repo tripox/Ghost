@@ -358,5 +358,16 @@
     "Your subscription has been canceled and will expire on {expiryDate}.": "",
     "Your subscription will expire on {expiryDate}": "आपकी सदस्यता {expiryDate} को समाप्त हो जाएगी",
     "Your subscription will renew on {renewalDate}": "आपकी सदस्यता {renewalDate} को नवीनीकृत होगी",
-    "Your subscription will start on {subscriptionStart}": "आपकी सदस्यता {subscriptionStart} को शुरू होगी"
+    "Your subscription will start on {subscriptionStart}": "आपकी सदस्यता {subscriptionStart} को शुरू होगी",
+  "Add passkey": "",
+  "Passkey name": "",
+  "Passkey sign in failed. You can still use an email link.": "",
+  "Passkeys": "",
+  "Passkeys are not available in this browser.": "",
+  "Sign in with Touch ID, Face ID, your device PIN, or a security key.": "",
+  "Sign in with a passkey →": "",
+  "This passkey is already registered.": "",
+  "Unable to add passkey. Please try again.": "",
+  "Unable to remove passkey. Please try again.": "",
+  "Waiting for passkey...": ""
 }

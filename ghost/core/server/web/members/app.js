@@ -15,6 +15,7 @@ const accountRoutes = require('./account');
 const commentRouter = require('../comments');
 const announcementRouter = require('../announcement');
 const corsMiddleware = require('./middleware/cors');
+const memberPasskeys = require('../../services/passkeys/member-controller');
 
 const parseJson = shared.middleware.parseJsonBody({ limit: '100kb' });
 
@@ -79,6 +80,38 @@ module.exports = function setupMembersApp() {
   // Manage session
   membersApp.get('/api/session', middleware.getIdentityToken);
   membersApp.delete('/api/session', parseJson, middleware.deleteSession);
+  membersApp.get('/api/passkeys', memberPasskeys.list);
+  membersApp.post(
+    '/api/passkeys/registration',
+    parseJson,
+    middleware.verifyIntegrityToken,
+    memberPasskeys.beginRegistration,
+  );
+  membersApp.put(
+    '/api/passkeys/registration',
+    parseJson,
+    middleware.verifyIntegrityToken,
+    memberPasskeys.finishRegistration,
+  );
+  membersApp.delete(
+    '/api/passkeys/:id',
+    parseJson,
+    middleware.verifyIntegrityToken,
+    memberPasskeys.remove,
+  );
+  membersApp.post(
+    '/api/passkeys/authentication',
+    parseJson,
+    middleware.verifyIntegrityToken,
+    memberPasskeys.beginAuthentication,
+  );
+  membersApp.put(
+    '/api/passkeys/authentication',
+    parseJson,
+    middleware.verifyIntegrityToken,
+    shared.middleware.rateLimiting.memberPasskeyAuth,
+    memberPasskeys.finishAuthentication,
+  );
 
   membersApp.get('/api/entitlements', middleware.getEntitlementToken);
   membersApp.get('/api/integrity-token', middleware.createIntegrityToken);

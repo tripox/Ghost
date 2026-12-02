@@ -4,6 +4,14 @@ import * as errors from '@tryghost/errors';
 import tpl from '@tryghost/tpl';
 import type { SpamPrevention } from '../../web/shared/middleware/api/spam-prevention';
 import urlUtils from '../../../shared/url-utils';
+import type { Req } from '../../auth/session/session-service';
+
+const passkeys = require('../../services/passkeys');
+const {
+  authenticationRequestSchema,
+  passkeyIdParamsSchema,
+  registrationRequestSchema,
+} = require('../../services/passkeys/schema');
 
 const models = require('../../models');
 const auth = require('../../auth');
@@ -42,6 +50,10 @@ type SessionFrame = Frame<{ data: { username?: string; password?: string; token?
 type SessionRequest = Request & { user?: unknown; skipVerification?: boolean };
 
 type SessionMiddleware = (req: SessionRequest, res: Response, next: NextFunction) => unknown;
+
+type PasskeyStaffRequest = Req & {
+  user: { id: string; get(key: string): string };
+};
 
 // Its methods are single functions, which the pipeline runs with none of its stages, only the
 // refusal of apps on methods that check no standard permission

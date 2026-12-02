@@ -568,5 +568,16 @@
     "{months} months free": "Retention offer discount badge shown during subscription cancellation",
     "{tierName} membership": "Label shown on the gift subscription Open Graph preview image, combining the membership tier name with the word 'membership' (e.g. 'Gold membership'). {tierName} is the tier name. Translators may reword as needed for their language.",
     "{trialDays} days free": "Portal - label for a free trial that lasts a specific number of days",
-    "{years} years": "Duration label for a multiple-year subscription"
+    "{years} years": "Duration label for a multiple-year subscription",
+  "Add passkey": "Button label in Portal for registering a new passkey",
+  "Passkey name": "Label for the passkey name field in Portal",
+  "Passkey sign in failed. You can still use an email link.": "Error shown when passkey authentication fails in Portal",
+  "Passkeys": "Title and account action label for managing passkeys in Portal",
+  "Passkeys are not available in this browser.": "Message shown when the browser does not support passkeys",
+  "Sign in with Touch ID, Face ID, your device PIN, or a security key.": "Description of supported passkey methods on the Portal sign-in page",
+  "Sign in with a passkey →": "Button label for passkey authentication in Portal",
+  "This passkey is already registered.": "Error shown when a member tries to register an existing passkey",
+  "Unable to add passkey. Please try again.": "Error shown when passkey registration fails in Portal",
+  "Unable to remove passkey. Please try again.": "Error shown when passkey removal fails in Portal",
+  "Waiting for passkey...": "Loading label while Portal waits for passkey authentication"
 }

@@ -355,5 +355,16 @@
     "Your subscription has been canceled and will expire on {expiryDate}.": "",
     "Your subscription will expire on {expiryDate}": "การรับสมัครข้อมูลของคุณจะหมดอายุในวันที่ {expiryDate}",
     "Your subscription will renew on {renewalDate}": "การรับสมัครข้อมูลของคุณจะต่ออายุในวันที่ {renewalDate}",
-    "Your subscription will start on {subscriptionStart}": "การรับสมัครข้อมูลของคุณจะเริ่มในวันที่ {subscriptionStart}"
+    "Your subscription will start on {subscriptionStart}": "การรับสมัครข้อมูลของคุณจะเริ่มในวันที่ {subscriptionStart}",
+  "Add passkey": "",
+  "Passkey name": "",
+  "Passkey sign in failed. You can still use an email link.": "",
+  "Passkeys": "",
+  "Passkeys are not available in this browser.": "",
+  "Sign in with Touch ID, Face ID, your device PIN, or a security key.": "",
+  "Sign in with a passkey →": "",
+  "This passkey is already registered.": "",
+  "Unable to add passkey. Please try again.": "",
+  "Unable to remove passkey. Please try again.": "",
+  "Waiting for passkey...": ""
 }

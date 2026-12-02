@@ -9,3 +9,4 @@ export { SignedOutApp } from './auth-route';
 export { useAuthNotice } from './auth-notice';
 export { ResendCodeButton } from './resend-code-button';
 export { reloadAdmin } from './reload';
+export { browserSupportsWebAuthn, useStaffPasskey } from './staff-passkey';

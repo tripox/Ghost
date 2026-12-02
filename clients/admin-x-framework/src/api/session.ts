@@ -50,3 +50,9 @@ const twoFactorRequiredCodes = ['2FA_TOKEN_REQUIRED', '2FA_NEW_DEVICE_DETECTED']
 export const isTwoFactorRequiredError = (error: unknown): error is JSONError =>
   error instanceof JSONError &&
   twoFactorRequiredCodes.includes(error.data?.errors?.[0]?.code ?? '');
+
+// Passkey verification is distinct from the existing emailed-code flow.
+export const isPasskeyRequiredError = (error: unknown): error is JSONError =>
+  error instanceof JSONError &&
+  error.response?.status === 403 &&
+  error.data?.errors?.[0]?.code === 'PASSKEY_REQUIRED';

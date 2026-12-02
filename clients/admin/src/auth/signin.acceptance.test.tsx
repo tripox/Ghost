@@ -278,3 +278,23 @@ it('reports a failure without an answer from Ghost as a server problem', async (
   await expect.element(authScreen.text('There was a problem on the server.')).toBeVisible();
   await expect.element(authScreen.retryButton()).toBeVisible();
 });
+
+it('offers the passkey step instead of the emailed-code form when Core requires a passkey', async () => {
+  fakeSetupStatus();
+  fakeAdminEndpoint(
+    'POST',
+    '/session/',
+    ...ghostError(403, {
+      type: 'Needs2FAError',
+      code: 'PASSKEY_REQUIRED',
+      message: 'User must verify session with a passkey to login.',
+    }),
+  );
+  await renderAdminApp('/signin', signedOut());
+
+  await authScreen.signIn('owner@example.com', 'correct horse battery');
+
+  await expect.element(authScreen.heading('Verify with your passkey')).toBeVisible();
+  expect(currentRoute()).toBe('/signin');
+  expect(reloadAdmin).not.toHaveBeenCalled();
+});

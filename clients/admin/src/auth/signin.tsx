@@ -18,9 +18,11 @@ import { describeUnexpectedError, useAuthClient } from './client/auth-client';
 import { AuthHeader, AuthLayout, FlowMessage, SubmitButton, type SubmitState } from './auth-layout';
 import { reloadAdmin } from './reload';
 import { takeSigninRedirect } from './signin-redirect';
+import { browserSupportsWebAuthn, useStaffPasskey } from './staff-passkey';
 
 export default function Signin() {
   const authClient = useAuthClient();
+  const authenticateWithPasskey = useStaffPasskey();
   const navigate = useNavigate();
   const { data: siteData } = useBrowseSite({ defaultErrorHandler: false });
 
@@ -32,6 +34,22 @@ export default function Signin() {
   const [submitState, setSubmitState] = useState<SubmitState>('idle');
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [resetRequired, setResetRequired] = useState(false);
+  const [passkeyRequired, setPasskeyRequired] = useState(false);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+
+  const signInWithPasskey = async () => {
+    setFlowError('');
+    setPasskeyBusy(true);
+    try {
+      await authenticateWithPasskey();
+      reloadAdmin(takeSigninRedirect());
+    } catch (error) {
+      setFlowError(
+        describeUnexpectedError(error, 'Could not sign in with that passkey. Please try again.'),
+      );
+      setPasskeyBusy(false);
+    }
+  };
 
   const signIn = async (event: FormEvent) => {
     event.preventDefault();
@@ -52,6 +70,10 @@ export default function Signin() {
       const { data, error } = await authClient.signIn.email({ email, password });
       if (data && 'twoFactorRedirect' in data) {
         navigate('/signin/verify', { state: { twoFactorReason: data.twoFactorReason } });
+      } else if (data && 'passkeyRequired' in data) {
+        setPasskeyRequired(true);
+        setPassword('');
+        setSubmitState('idle');
       } else if (data) {
         reloadAdmin(takeSigninRedirect());
       } else {
@@ -113,59 +135,97 @@ export default function Signin() {
 
   return (
     <AuthLayout>
-      <form noValidate onSubmit={(event) => void signIn(event)}>
+      {passkeyRequired ? (
         <Stack gap="lg">
-          <AuthHeader title={siteData?.site.title} />
-          <Field>
-            <FieldLabel htmlFor="identification">Email address</FieldLabel>
-            <Input
-              aria-invalid={invalid.email || undefined}
-              autoCapitalize="off"
-              autoComplete="username"
-              autoCorrect="off"
-              data-test-input="email"
-              id="identification"
-              name="identification"
-              placeholder="jamie@example.com"
-              type="email"
-              value={email}
-              onBlur={() =>
-                setInvalid((current) => ({
-                  ...current,
-                  email: email.trim() !== '' && !validator.isEmail(email),
-                }))
-              }
-              onChange={(event) => setEmail(event.target.value)}
-            />
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="password">Password</FieldLabel>
-            <InputGroup>
-              <InputGroupInput
-                aria-invalid={invalid.password || undefined}
-                autoComplete="current-password"
-                autoCorrect="off"
-                data-test-input="password"
-                id="password"
-                name="password"
-                placeholder="•••••••••••••••"
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-              <InputGroupAddon align="inline-end">
-                <InputGroupButton
-                  disabled={isSendingReset}
-                  onClick={() => void sendPasswordReset()}
-                >
-                  {isSendingReset ? <LoadingIndicator size="sm" /> : 'Forgot?'}
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
-          </Field>
-          <SubmitButton label="Sign in →" state={submitState} accent />
+          <AuthHeader title="Verify with your passkey" />
+          <button
+            className="text-center font-semibold text-foreground"
+            disabled={passkeyBusy || !browserSupportsWebAuthn()}
+            onClick={() => void signInWithPasskey()}
+            type="button"
+          >
+            {passkeyBusy ? 'Waiting for passkey…' : 'Use a passkey'}
+          </button>
+          {!browserSupportsWebAuthn() && (
+            <FlowMessage error>Passkeys are unavailable in this browser.</FlowMessage>
+          )}
+          <button
+            className="text-center text-muted-foreground"
+            disabled={passkeyBusy}
+            onClick={() => {
+              setFlowError('');
+              setPasskeyRequired(false);
+            }}
+            type="button"
+          >
+            Back to sign in
+          </button>
         </Stack>
-      </form>
+      ) : (
+        <form noValidate onSubmit={(event) => void signIn(event)}>
+          <Stack gap="lg">
+            <AuthHeader title={siteData?.site.title} />
+            <Field>
+              <FieldLabel htmlFor="identification">Email address</FieldLabel>
+              <Input
+                aria-invalid={invalid.email || undefined}
+                autoCapitalize="off"
+                autoComplete="username"
+                autoCorrect="off"
+                data-test-input="email"
+                id="identification"
+                name="identification"
+                placeholder="jamie@example.com"
+                type="email"
+                value={email}
+                onBlur={() =>
+                  setInvalid((current) => ({
+                    ...current,
+                    email: email.trim() !== '' && !validator.isEmail(email),
+                  }))
+                }
+                onChange={(event) => setEmail(event.target.value)}
+              />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="password">Password</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  aria-invalid={invalid.password || undefined}
+                  autoComplete="current-password"
+                  autoCorrect="off"
+                  data-test-input="password"
+                  id="password"
+                  name="password"
+                  placeholder="•••••••••••••••"
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupButton
+                    disabled={isSendingReset}
+                    onClick={() => void sendPasswordReset()}
+                  >
+                    {isSendingReset ? <LoadingIndicator size="sm" /> : 'Forgot?'}
+                  </InputGroupButton>
+                </InputGroupAddon>
+              </InputGroup>
+            </Field>
+            <SubmitButton label="Sign in →" state={submitState} accent />
+            {browserSupportsWebAuthn() && (
+              <button
+                className="text-center font-semibold text-foreground"
+                disabled={passkeyBusy || submitState === 'running'}
+                onClick={() => void signInWithPasskey()}
+                type="button"
+              >
+                {passkeyBusy ? 'Waiting for passkey…' : 'Sign in with a passkey'}
+              </button>
+            )}
+          </Stack>
+        </form>
+      )}
       <FlowMessage error={Boolean(flowError)}>{flowError || flowNotice}</FlowMessage>
     </AuthLayout>
   );

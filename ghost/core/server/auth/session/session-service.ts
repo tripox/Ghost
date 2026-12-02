@@ -27,6 +27,7 @@ export interface Session {
   verified_user_id?: string;
   auth_code_challenge?: string;
   auth_code_generated_at?: number;
+  passkey_registration_ceremony?: string;
 }
 
 export type Req = Request & { session: Session };

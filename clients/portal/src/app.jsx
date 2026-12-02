@@ -868,7 +868,9 @@ export default class App extends React.Component {
         preloadGiftCardTextures(site.url);
       }
 
-      const lastPage = ['accountPlan', 'accountProfile'].includes(page) ? 'accountHome' : null;
+      const lastPage = ['accountPlan', 'accountProfile', 'accountPasskeys'].includes(page)
+        ? 'accountHome'
+        : null;
       const showPopup =
         ['monthly', 'yearly'].includes(pageQuery) ||
         productMonthlyPriceQueryRegex.test(pageQuery) ||

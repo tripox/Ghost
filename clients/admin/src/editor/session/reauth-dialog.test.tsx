@@ -8,9 +8,10 @@ import {
 import { deferred } from '@/utils/deferred';
 import { ReauthDialog } from './reauth-dialog';
 
-const { addSession, verifySession } = vi.hoisted(() => ({
+const { addSession, verifySession, authenticateWithPasskey } = vi.hoisted(() => ({
   addSession: vi.fn(),
   verifySession: vi.fn(),
+  authenticateWithPasskey: vi.fn(),
 }));
 
 vi.mock('@tryghost/admin-x-framework/api/session', async (importOriginal) => ({
@@ -20,7 +21,11 @@ vi.mock('@tryghost/admin-x-framework/api/session', async (importOriginal) => ({
 }));
 
 // Resend needs the app's providers; the acceptance specs exercise it.
-vi.mock('@/auth/api', () => ({ ResendCodeButton: () => null }));
+vi.mock('@/auth/api', () => ({
+  ResendCodeButton: () => null,
+  browserSupportsWebAuthn: () => true,
+  useStaffPasskey: () => authenticateWithPasskey,
+}));
 
 const EMAIL = 'owner@example.com';
 
@@ -103,6 +108,7 @@ describe('ReauthDialog', () => {
   beforeEach(() => {
     addSession.mockReset();
     verifySession.mockReset();
+    authenticateWithPasskey.mockReset();
   });
 
   it('renders nothing while closed', () => {
@@ -200,6 +206,26 @@ describe('ReauthDialog', () => {
     );
     expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
     expect(onSucceeded).not.toHaveBeenCalled();
+  });
+
+  it('finishes reauthentication with a passkey when the server requires one', async () => {
+    addSession.mockRejectedValueOnce(
+      new JSONError(
+        new Response(null, { status: 403 }),
+        errorResponse('PASSKEY_REQUIRED', 'Needs2FAError', 'Use your passkey.'),
+      ),
+    );
+    authenticateWithPasskey.mockResolvedValueOnce(undefined);
+    const { onSucceeded } = renderDialog();
+    await signIn('hunter22');
+
+    expect(screen.queryByLabelText('Verification code')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Use a passkey' }));
+    await settle();
+
+    expect(authenticateWithPasskey).toHaveBeenCalledTimes(1);
+    expect(verifySession).not.toHaveBeenCalled();
+    expect(onSucceeded).toHaveBeenCalledTimes(1);
   });
 
   it('says so when the code is for a new device', async () => {

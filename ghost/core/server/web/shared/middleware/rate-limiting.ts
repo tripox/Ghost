@@ -49,21 +49,6 @@ const rateLimiting = {
     });
   },
 
-  // A separate budget prevents passkey requests from resetting magic-link attempt limits.
-  memberPasskeyAuth(req: Request, res: Response, next: NextFunction) {
-    const limiter = spamPrevention.memberPasskeyAuthentication();
-    return limiter.middleware(req, res, (err?: unknown) => {
-      if (!err) {
-        res.on('finish', () => {
-          if (res.statusCode < 400) {
-            limiter.resetRequest(req).catch((resetErr: unknown) => logging.error(resetErr));
-          }
-        });
-      }
-      return next(err);
-    });
-  },
-
   membersAuth: use('membersAuth'),
   membersAuthEnumeration: use('membersAuthEnumeration'),
   checkoutSessionGlobal: use('checkoutSessionGlobal'),

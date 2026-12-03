@@ -63,7 +63,7 @@ const setup = async ({ site, member = null, newsletters }, loggedOut = false) =>
   const accountHomeTitle = within(popupIframeDocument).queryByText('Your account');
   const viewPlansButton = within(popupIframeDocument).queryByRole('button', { name: 'View plans' });
   const manageSubscriptionsButton = within(popupIframeDocument)
-    .queryByText('Emails')
+    .queryByText('Manage')
     ?.closest('section');
   return {
     ghostApi,
@@ -348,7 +348,7 @@ describe('Newsletter Subscriptions', () => {
 
       // Open the NewsletterManagement page
       const manageSubscriptionsButton = within(newPopupIframeDocument)
-        .queryByText('Emails')
+        .queryByText('Manage')
         ?.closest('section');
       await userEvent.click(manageSubscriptionsButton);
 

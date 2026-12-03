@@ -358,16 +358,5 @@
     "Your subscription has been canceled and will expire on {expiryDate}.": "اشتراک شما لغو شده است و در {expiryDate} منقضی خواهد شد.",
     "Your subscription will expire on {expiryDate}": "اشتراک شما در {expiryDate} منقضی خواهد شد",
     "Your subscription will renew on {renewalDate}": "اشتراک شما در {renewalDate} تمدید خواهد شد",
-    "Your subscription will start on {subscriptionStart}": "اشتراک شما از {subscriptionStart} شروع خواهد شد",
-  "Add passkey": "",
-  "Passkey name": "",
-  "Passkey sign in failed. You can still use an email link.": "",
-  "Passkeys": "",
-  "Passkeys are not available in this browser.": "",
-  "Sign in with Touch ID, Face ID, your device PIN, or a security key.": "",
-  "Sign in with a passkey →": "",
-  "This passkey is already registered.": "",
-  "Unable to add passkey. Please try again.": "",
-  "Unable to remove passkey. Please try again.": "",
-  "Waiting for passkey...": ""
+    "Your subscription will start on {subscriptionStart}": "اشتراک شما از {subscriptionStart} شروع خواهد شد"
 }

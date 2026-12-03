@@ -30,9 +30,7 @@
     "prepublishOnly": "pnpm build"
   },
   "dependencies": {
-    "@simplewebauthn/browser": "catalog:",
-    "@tryghost/debug": "catalog:",
-    "zod": "catalog:"
+    "@tryghost/debug": "catalog:"
   },
   "devDependencies": {
     "@doist/react-interpolate": "2.2.4",

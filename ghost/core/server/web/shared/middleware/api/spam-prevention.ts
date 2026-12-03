@@ -325,15 +325,6 @@ const membersAuthEnumeration = () =>
       }),
   });
 
-const memberPasskeyAuthentication = () =>
-  limiter('memberPasskeyAuthentication', 'member_login', {
-    onBlocked: (retryAfterMs) =>
-      new errors.TooManyRequestsError({
-        message: `Too many passkey sign-in attempts, try again in ${waitText(retryAfterMs)}`,
-        context: tpl(messages.tooManySigninAttempts.context),
-      }),
-  });
-
 const checkoutSessionGlobal = () =>
   limiter('checkoutSessionGlobal', 'checkout_session_global', {
     onBlocked: (retryAfterMs) =>
@@ -515,7 +506,6 @@ const spamPrevention = {
   userVerificationChallenge,
   membersAuth,
   membersAuthEnumeration,
-  memberPasskeyAuthentication,
   checkoutSessionGlobal,
   checkoutSessionEmail,
   otcVerification,

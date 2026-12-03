@@ -5,19 +5,7 @@ import type { Req, SessionService, User } from './session-service';
 type SessionRequest = Req & { user?: User; skipVerification?: boolean };
 type LoginRequest = SessionRequest & { user: User };
 
-type PasskeyLookup = {
-  hasCredentials(input: { userId: string; rpID: string }): Promise<boolean>;
-};
-
-export default function SessionMiddleware({
-  sessionService,
-  passkeys = { hasCredentials: async () => false },
-  getAdminOrigin = () => 'http://localhost',
-}: {
-  sessionService: SessionService;
-  passkeys?: PasskeyLookup;
-  getAdminOrigin?: () => string;
-}) {
+export default function SessionMiddleware({ sessionService }: { sessionService: SessionService }) {
   async function createSession(req: LoginRequest, res: Response, next: NextFunction) {
     try {
       if (req.skipVerification) {
@@ -30,17 +18,6 @@ export default function SessionMiddleware({
       if (isVerified) {
         res.sendStatus(201);
       } else {
-        const rpID = new URL(getAdminOrigin()).hostname;
-        const hasPasskeys = await passkeys.hasCredentials({ userId: req.user.id, rpID });
-        if (hasPasskeys) {
-          throw new errors.NoPermissionError({
-            code: 'PASSKEY_REQUIRED',
-            context: 'Use a registered passkey to finish signing in.',
-            errorType: 'Needs2FAError',
-            message: 'User must verify session with a passkey to login.',
-          });
-        }
-
         await sessionService.sendAuthCodeToUser(req, res);
         throw new errors.NoPermissionError({
           code: sessionService.isVerificationRequired()

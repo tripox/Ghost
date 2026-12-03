@@ -300,6 +300,35 @@ describe('Sessions API', function () {
       }
     });
 
+    it('preserves email verification for a staff account with a security key', async function () {
+      const owner = await fixtureManager.get('users', 0);
+      const credential = await models.PasskeyCredential.add({
+        user_id: owner.id,
+        member_id: null,
+        credential_id: 'email-fallback-test-key',
+        credential_id_hash: 'c'.repeat(64),
+        rp_id: new URL(urlUtils.getAdminUrl() || urlUtils.getSiteUrl()).hostname,
+        public_key: 'email-fallback-test-public-key',
+        counter: 0,
+        backed_up: false,
+        name: 'Email fallback test key',
+      });
+
+      try {
+        const { body } = await agent
+          .post('session/')
+          .body({ grant_type: 'password', username: owner.email, password: owner.password })
+          .expectStatus(403);
+        nodeAssert.equal(body.errors[0].code, '2FA_NEW_DEVICE_DETECTED');
+        const email = assert.sentEmail({ subject: /[0-9]{6} is your Ghost sign in verification code/ });
+        const token = email.subject.match(/[0-9]{6}/)[0];
+        await agent.put('session/verify').body({ token }).expectStatus(200);
+        await agent.get('/users/me/').expectStatus(200);
+      } finally {
+        await models.PasskeyCredential.destroy({ id: credential.id });
+      }
+    });
+
     it('can verify a session with 2FA code', async function () {
       const owner = await fixtureManager.get('users', 0);
       await agent

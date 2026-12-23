@@ -12,12 +12,11 @@ const stripeCheckoutConfig: typeof import('../../../core/server/services/stripe-
 const tiers: typeof import('../../../core/server/services/tiers') = require('../../../core/server/services/tiers');
 const segments: typeof import('../../../core/server/services/segments') = require('../../../core/server/services/segments');
 const {
-  SegmentFilter,
-  SegmentName,
-}: typeof import('../../../core/server/services/segments/models') = require('../../../core/server/services/segments/models');
-const {
   SegmentsService,
 }: typeof import('../../../core/server/services/segments/service') = require('../../../core/server/services/segments/service');
+const {
+  PostSegmentBindingsService,
+}: typeof import('../../../core/server/services/posts/segment-bindings') = require('../../../core/server/services/posts/segment-bindings');
 const {
   segmentsTracking,
 }: typeof import('../../../core/server/services/segments/tracking') = require('../../../core/server/services/segments/tracking');
@@ -98,14 +97,14 @@ describe('Commands and transactions', function () {
     const memberId = await createMember();
     const { values } = metafields.booted();
     const planned = await values.planWrite(values.unwrapWire({ custom: { [key]: 'Bex' } }), {
-      kind: 'staff',
+      kind: 'ghost',
     });
     return { memberId, planned };
   }
 
   const newSegment = () => ({
-    name: SegmentName.parse('VIP'),
-    filter: SegmentFilter.parse('label:vip'),
+    name: 'VIP',
+    filter: 'label:vip',
   });
 
   /** Adds a segment in a transaction of its own, and returns its id. */
@@ -117,8 +116,8 @@ describe('Commands and transactions', function () {
   async function memberJoiningSegment() {
     const memberId = await createMember();
     const { id } = await segments.default.service.add(context, {
-      name: SegmentName.parse('Paid'),
-      filter: SegmentFilter.parse('status:paid'),
+      name: 'Paid',
+      filter: 'status:paid',
     });
     return {
       id,
@@ -182,6 +181,7 @@ describe('Commands and transactions', function () {
         metafields
           .booted()
           .definitions.add(
+            metafields.GHOST,
             context,
             CUSTOM_NAMESPACE,
             [{ name: 'Company', type: 'short_text' }],
@@ -197,7 +197,14 @@ describe('Commands and transactions', function () {
         return (executor) =>
           metafields
             .booted()
-            .definitions.edit(context, CUSTOM_NAMESPACE, key, { name: 'Employer' }, executor);
+            .definitions.edit(
+              metafields.GHOST,
+              context,
+              CUSTOM_NAMESPACE,
+              key,
+              { name: 'Employer' },
+              executor,
+            );
       },
     },
     {
@@ -211,6 +218,7 @@ describe('Commands and transactions', function () {
           metafields
             .booted()
             .definitions.reorder(
+              metafields.GHOST,
               context,
               CUSTOM_NAMESPACE,
               [{ key: second }, { key: first }],
@@ -229,7 +237,9 @@ describe('Commands and transactions', function () {
           .body({ members_metafields: [{ status: 'archived' }] })
           .expectStatus(200);
         return (executor) =>
-          metafields.booted().definitions.destroy(context, CUSTOM_NAMESPACE, key, executor);
+          metafields
+            .booted()
+            .definitions.destroy(metafields.GHOST, context, CUSTOM_NAMESPACE, key, executor);
       },
     },
     {
@@ -318,6 +328,27 @@ describe('Commands and transactions', function () {
       },
     },
     {
+      name: 'post segment bindings: edit',
+      tables: ['posts_segments'],
+      recorded: false,
+      arrange: async () => {
+        await segments.default.service.add(context, newSegment());
+        const bindings = new PostSegmentBindingsService({ knex });
+        return (executor) => bindings.edit(postId, ['vip'], executor);
+      },
+    },
+    {
+      name: 'post segment bindings: destroy',
+      tables: ['posts_segments'],
+      recorded: false,
+      arrange: async () => {
+        await segments.default.service.add(context, newSegment());
+        const bindings = new PostSegmentBindingsService({ knex });
+        await bindings.edit(postId, ['vip']);
+        return (executor) => bindings.destroy(postId, executor);
+      },
+    },
+    {
       name: 'segments: add',
       tables: ['segments'],
       recorded: true,
@@ -330,7 +361,7 @@ describe('Commands and transactions', function () {
       recorded: true,
       arrange: async () => {
         const id = await addSegment();
-        const rename = { name: SegmentName.parse('Gold') };
+        const rename = { name: 'Gold' };
         return (executor) => segments.default.service.edit(context, id, rename, executor);
       },
     },
@@ -341,8 +372,8 @@ describe('Commands and transactions', function () {
       arrange: async () => {
         const first = await addSegment();
         const { id: second } = await segments.default.service.add(context, {
-          name: SegmentName.parse('Gold'),
-          filter: SegmentFilter.parse('label:gold'),
+          name: 'Gold',
+          filter: 'label:gold',
         });
         return (executor) => segments.default.service.reorder([second, first], executor);
       },
@@ -378,6 +409,7 @@ describe('Commands and transactions', function () {
     await knex('post_gift_links').del();
     await knex('gift_links').del();
     await knex('members').where('email', 'commands@example.com').del();
+    await knex('posts_segments').del();
     await knex('segments').del();
     await knex('actions').whereIn('resource_type', HISTORY).del();
   });
@@ -459,6 +491,7 @@ describe('Commands and transactions', function () {
           metafields
             .booted()
             .definitions.add(
+              metafields.GHOST,
               context,
               CUSTOM_NAMESPACE,
               [{ name: 'Company', type: 'short_text' }],
@@ -467,7 +500,7 @@ describe('Commands and transactions', function () {
         read: (executor) =>
           metafields
             .booted()
-            .definitions.browse({ namespace: CUSTOM_NAMESPACE }, { kind: 'staff' }, executor),
+            .definitions.browse({ namespace: CUSTOM_NAMESPACE }, { kind: 'ghost' }, executor),
       }),
     },
     {
@@ -477,8 +510,15 @@ describe('Commands and transactions', function () {
         const { definitions } = metafields.booted();
         return {
           change: (trx) =>
-            definitions.edit(context, CUSTOM_NAMESPACE, key, { name: 'Employer' }, trx),
-          read: (executor) => definitions.read(CUSTOM_NAMESPACE, key, { kind: 'staff' }, executor),
+            definitions.edit(
+              metafields.GHOST,
+              context,
+              CUSTOM_NAMESPACE,
+              key,
+              { name: 'Employer' },
+              trx,
+            ),
+          read: (executor) => definitions.read(CUSTOM_NAMESPACE, key, { kind: 'ghost' }, executor),
         };
       },
     },
@@ -489,7 +529,7 @@ describe('Commands and transactions', function () {
         const { values } = metafields.booted();
         return {
           change: (trx) => values.applyImportedWrite(memberId, planned, trx),
-          read: (executor) => values.getValuesFor(memberId, { kind: 'staff' }, executor),
+          read: (executor) => values.getValuesFor(memberId, { kind: 'ghost' }, executor),
         };
       },
     },
@@ -500,7 +540,7 @@ describe('Commands and transactions', function () {
         const { values } = metafields.booted();
         return {
           change: (trx) => values.applyImportedWrite(memberId, planned, trx),
-          read: (executor) => values.getValuesForMany([memberId], { kind: 'staff' }, executor),
+          read: (executor) => values.getValuesForMany([memberId], { kind: 'ghost' }, executor),
         };
       },
     },
@@ -522,6 +562,7 @@ describe('Commands and transactions', function () {
         return {
           change: (trx) =>
             definitions.add(
+              metafields.GHOST,
               context,
               CUSTOM_NAMESPACE,
               [{ name: 'Nickname', type: 'short_text' }],
@@ -532,7 +573,7 @@ describe('Commands and transactions', function () {
           read: async (executor) => {
             const { writes } = await values.planOrRefuse(
               values.unwrapWire({ custom: { nickname: 'Bex' } }),
-              { kind: 'staff' },
+              { kind: 'ghost' },
               undefined,
               executor,
             );
@@ -548,6 +589,7 @@ describe('Commands and transactions', function () {
         return {
           change: (trx) =>
             definitions.add(
+              metafields.GHOST,
               context,
               CUSTOM_NAMESPACE,
               [{ name: 'Nickname', type: 'short_text' }],
@@ -557,7 +599,7 @@ describe('Commands and transactions', function () {
             values
               .planWrite(
                 values.unwrapWire({ custom: { nickname: 'Bex' } }),
-                { kind: 'staff' },
+                { kind: 'ghost' },
                 executor,
               )
               .then(
@@ -668,6 +710,17 @@ describe('Commands and transactions', function () {
         return {
           change: (trx) => config.edit(context, SHIPPING, trx),
           read: (executor) => config.readForCheckout({}, executor),
+        };
+      },
+    },
+    {
+      name: 'post segment bindings: browse',
+      arrange: async () => {
+        await segments.default.service.add(context, newSegment());
+        const bindings = new PostSegmentBindingsService({ knex });
+        return {
+          change: (trx) => bindings.edit(postId, ['vip'], trx),
+          read: (executor) => bindings.browse(postId, executor),
         };
       },
     },

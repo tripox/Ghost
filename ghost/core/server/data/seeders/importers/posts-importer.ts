@@ -2,7 +2,7 @@ import { faker } from '@faker-js/faker';
 import { slugify } from '@tryghost/string';
 import { luck } from '../utils/random';
 import { TableImporter } from './table-importer';
-import { toDatabaseDate } from '../../../lib/db-types/date';
+import { toDatabaseDate } from '#support/database';
 import type { Knex } from 'knex';
 
 type Newsletter = {
@@ -96,7 +96,7 @@ class PostsImporter extends TableImporter<Post> {
             : null,
       uuid: faker.string.uuid(),
       comment_id: this.type === 'post' ? id : null,
-      title: title,
+      title,
       type: this.type,
       slug: `${slugify(title)}-${faker.string.numeric(3)}`,
       status,

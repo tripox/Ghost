@@ -115,10 +115,10 @@ export default function SessionMiddleware({
   }
 
   return {
-    createSession: createSession,
-    logout: logout,
-    authenticate: authenticate,
-    sendAuthCode: sendAuthCode,
-    verifyAuthCode: verifyAuthCode,
+    createSession,
+    logout,
+    authenticate,
+    sendAuthCode,
+    verifyAuthCode,
   };
 }

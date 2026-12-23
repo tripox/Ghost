@@ -294,12 +294,11 @@ module.exports = function apiRoutes() {
   router.get('/stats/subscriptions', mw.authAdminApi, http(api.stats.subscriptions));
   router.get('/stats/referrers', mw.authAdminApi, http(api.stats.referrersHistory));
   router.get('/stats/posts/:id/stats', mw.authAdminApi, http(api.stats.postStats));
-  const commentsStats = [mw.authAdminApi, labs.enabledMiddleware('commentsAnalytics')];
-  router.get('/stats/comments', commentsStats, http(api.stats.commentsOverview));
-  router.get('/stats/comments/top-posts', commentsStats, http(api.stats.commentsTopPosts));
+  router.get('/stats/comments', mw.authAdminApi, http(api.stats.commentsOverview));
+  router.get('/stats/comments/top-posts', mw.authAdminApi, http(api.stats.commentsTopPosts));
   router.get(
     '/stats/comments/top-commenters',
-    commentsStats,
+    mw.authAdminApi,
     http(api.stats.commentsTopCommenters),
   );
   router.get('/stats/top-posts', mw.authAdminApi, http(api.stats.topPosts));
@@ -450,7 +449,7 @@ module.exports = function apiRoutes() {
   router.post(
     '/presence/leave',
     mw.authAdminApi,
-    shared.middleware.rateLimiting.presenceLimiter,
+    shared.middleware.rateLimiting.presenceLeaveLimiter,
     http(api.presence.leave),
   );
 
@@ -468,8 +467,19 @@ module.exports = function apiRoutes() {
     mw.parseAnonymousBody,
     shared.middleware.rateLimiting.globalBlock,
     shared.middleware.rateLimiting.userLogin,
+    shared.middleware.rateLimiting.userLoginEmail,
     http(api.session.add),
   );
+  if (isBetterAuth) {
+    // Cookie-only sign-out skips authentication, which runs a repeated session cookie
+    // anonymous; the session gate revokes every copy instead
+    router.delete(
+      '/session',
+      (req, res, next) => next(req.headers.authorization ? 'route' : undefined),
+      betterAuthAdminOrigin(),
+      http(api.session.delete),
+    );
+  }
   router.delete('/session', mw.authAdminApi, http(api.session.delete));
   router.post(
     '/session/verify',

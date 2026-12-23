@@ -1466,6 +1466,22 @@ const schema = {
     // The time the segment was added until it is first edited.
     updated_at: { type: 'dateTime', nullable: false },
   },
+  posts_segments: {
+    post_id: {
+      type: 'string',
+      maxlength: 24,
+      nullable: false,
+      references: 'posts.id',
+      cascadeDelete: true,
+    },
+    segment_slug: {
+      type: 'string',
+      maxlength: 191,
+      nullable: false,
+      references: 'segments.slug',
+    },
+    '@@PRIMARY_KEY@@': ['post_id', 'segment_slug'],
+  },
   members_metafields: {
     id: { type: 'string', maxlength: 24, nullable: false, primary: true },
     // Who the field belongs to: `custom` for the fields a publisher defines, and whatever
@@ -1904,6 +1920,7 @@ const schema = {
     },
     amount: { type: 'integer', nullable: false },
     currency: { type: 'string', maxlength: 50, nullable: false },
+    stripe_checkout_session_id: { type: 'string', maxlength: 255, nullable: true, unique: true },
     // attribution values from ghost-history (member attribution tracking script)
     attribution_id: { type: 'string', maxlength: 24, nullable: true },
     attribution_type: {
@@ -2083,6 +2100,7 @@ const schema = {
       ['email_id', 'opened_at'],
       ['email_id', 'failed_at'],
       ['member_id', 'opened_at', 'email_id'],
+      ['member_id', 'email_id', 'opened_at'],
     ],
   },
   email_recipient_failures: {
@@ -2745,7 +2763,11 @@ const schema = {
       nullable: false,
       validations: { isEmail: true },
     },
-    '@@INDEXES@@': [['automation_id', 'created_at'], ['updated_at']],
+    '@@INDEXES@@': [
+      ['automation_id', 'created_at'],
+      ['automation_id', 'member_id'],
+      ['updated_at'],
+    ],
   },
   automation_run_steps: {
     id: { type: 'string', maxlength: 24, nullable: false, primary: true },
@@ -3097,9 +3119,11 @@ const schema = {
     // foreign keys, as those rows point back here, and are set in the same transaction.
     manifest_id: { type: 'string', maxlength: 24, nullable: false },
     pending_manifest_id: { type: 'string', maxlength: 24, nullable: true },
-    // Goes up on every change to the installation. Open app sessions are pinned to it, so
-    // any change ends them.
+    // Goes up on every change to the installation's manifest or status.
     revision: { type: 'integer', nullable: false, unsigned: true, defaultTo: 0 },
+    // Goes up on every change that ends the installation's open app sessions, which are
+    // pinned to it. The app installations service's CONTEXT.md lists them.
+    session_revision: { type: 'integer', nullable: false, unsigned: true, defaultTo: 0 },
     created_at: { type: 'dateTime', nullable: false },
     updated_at: { type: 'dateTime', nullable: true },
   },

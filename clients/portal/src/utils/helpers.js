@@ -5,10 +5,14 @@ export function removePortalLinkFromUrl() {
   const [path] = window.location.hash.substr(1).split('?');
   const portalLinkRegex = /^\/portal\/?(?:\/(\w+(?:\/\w+)*))?\/?$/;
   const giftRedemptionLinkRegex = /^\/portal\/gift\/redeem\/([^/?#]+)\/?$/;
+  const giftManageLinkRegex = /^\/portal\/gift\/manage\/([^/?#]+)\/([^/?#]+)\/?$/;
   const shareLinkRegex = /^\/share\/?$/;
   if (
     path &&
-    (portalLinkRegex.test(path) || giftRedemptionLinkRegex.test(path) || shareLinkRegex.test(path))
+    (portalLinkRegex.test(path) ||
+      giftRedemptionLinkRegex.test(path) ||
+      giftManageLinkRegex.test(path) ||
+      shareLinkRegex.test(path))
   ) {
     window.history.pushState('', document.title, window.location.pathname + window.location.search);
   }
@@ -1002,7 +1006,7 @@ export const transformApiTiersData = ({ tiers }) => {
     const benefits = createBenefits({ tier });
     return {
       ...tier,
-      benefits: benefits,
+      benefits,
       monthly_price: monthlyPrice,
       yearly_price: yearlyPrice,
     };

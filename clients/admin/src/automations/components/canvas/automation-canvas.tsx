@@ -439,7 +439,7 @@ const AutomationCanvas: React.FC<AutomationCanvasProps> = ({
   selectedRunId,
   onSelectRun,
 }) => {
-  const layoutRef = useRef<HTMLElement>(null);
+  const layoutRef = useRef<HTMLElement | null>(null);
   const [nodeSizes, setNodeSizes] = useState<Record<string, { width: number; height: number }>>({});
   const handleNodesChange = useCallback((changes: NodeChange<AutomationFlowNode>[]) => {
     setNodeSizes((previous) => {
@@ -939,6 +939,7 @@ const AutomationCanvas: React.FC<AutomationCanvasProps> = ({
             isAutomationSidebarOpen={sidebar.open}
             memberName={selectedMember?.runId === selectedRunId ? selectedMember.name : undefined}
             runId={selectedRunId}
+            triggerType={triggerType}
             onClose={handleCloseHistory}
           />
         )}

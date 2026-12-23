@@ -29,6 +29,9 @@ interface Window {
     pintura?: {
         openDefaultEditor: (options: Record<string, unknown>) => PinturaEditorInstance;
     };
+    EyeDropper?: new () => {
+        open: () => Promise<{sRGBHex: string}>;
+    };
 }
 
 declare module '@tryghost/kg-simplemde';
@@ -39,4 +42,3 @@ declare module '@tryghost/helpers' {
 }
 declare module 'pluralize';
 declare module 'react-slider';
-declare module 'react-highlight';

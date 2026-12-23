@@ -114,7 +114,7 @@ describe('Member activity', () => {
     }));
     await renderAdminApp('/members-activity?member=ada');
     await expect.element(screen.text('Signed up')).toBeVisible();
-    await expect.element(screen.filterButton()).toHaveTextContent('All events');
+    await expect.element(screen.filterButton()).toMatchTextContent('All events');
     await screen.filterButton().click();
     await expect.element(screen.eventType('Email opened')).toBeVisible();
     const eventNames = () =>
@@ -129,7 +129,7 @@ describe('Member activity', () => {
     await userEvent.keyboard('{Escape}');
     await expect
       .element(screen.filterButton())
-      .toHaveTextContent(`${originalOrder.length - 1} events`);
+      .toMatchTextContent(`${originalOrder.length - 1} events`);
     await expect.element(screen.heading('No activities match the current filter')).toBeVisible();
     await expect
       .poll(currentRoute)
@@ -348,7 +348,7 @@ describe('Member activity', () => {
     );
     screen.scrollToEnd();
     await expect.element(screen.heading('Couldn’t load more activity')).toBeVisible();
-    await expect.element(page.getByRole('alert')).toHaveTextContent('Couldn’t load more activity');
+    await expect.element(page.getByRole('alert')).toMatchTextContent('Couldn’t load more activity');
     await expect(screen.rows()).toHaveCount(50);
     fakeAdminEndpoint('GET', EVENTS, ({ url }) => ({
       events: new URL(url).searchParams.get('filter')?.includes('data.created_at:<')
@@ -422,15 +422,17 @@ describe('Member activity', () => {
       .poll(() => screen.root().element().scrollWidth - screen.root().element().clientWidth)
       .toBe(0);
     await screen.filterButton().click();
-    await expect.element(screen.eventType('Signups')).toBeVisible();
+    await expect
+      .element(page.getByRole('checkbox', { name: 'Signups', exact: true }))
+      .toBeVisible();
     await userEvent.keyboard('{Escape}');
-    await expect.element(screen.search()).toBeVisible();
+    await expect.element(page.getByRole('button', { name: 'Show member search' })).toBeVisible();
   });
   it('opens mobile search, restores focus on Escape, and retains event filters after selecting a member', async () => {
     world();
     fakeMembers(({ search }) => (search === 'Grace' ? [grace] : []));
     await page.viewport(390, 844);
-    await renderAdminApp('/members-activity', { labs: { admin7Mobile: true } });
+    await renderAdminApp('/members-activity', { labs: { admin7Mobile: false } });
     const searchTrigger = page.getByRole('button', { name: 'Show member search' });
     await expect.element(screen.search()).not.toBeInTheDocument();
     await searchTrigger.click();

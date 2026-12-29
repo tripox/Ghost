@@ -43,7 +43,18 @@ export default defineService('Internal Keys', () => {
     };
   };
 
-  return new AutoFillingMap<InternalIntegrationSlug, Promise<InternalApiKey>>((slug) =>
-    models.Integration.getApiKeyBySlug(slug, SLUG_KEY_TYPE[slug]),
-  );
+  const keys: InternalKeys = new AutoFillingMap((slug: InternalIntegrationSlug) => {
+    const lookup = models.Integration.getApiKeyBySlug(slug, SLUG_KEY_TYPE[slug]);
+    if (slug === 'ghost-internal-frontend') {
+      void lookup.catch(() => {
+        // A rotation can clear or replace this entry while the query is in flight.
+        // Guard get() with has() so cleanup never starts another lookup.
+        if (keys.has(slug) && keys.get(slug) === lookup) {
+          keys.delete(slug);
+        }
+      });
+    }
+    return lookup;
+  });
+  return keys;
 });

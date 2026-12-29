@@ -61,7 +61,51 @@ describe('Internal keys root', function () {
     sinon.assert.calledTwice(lookup);
   });
 
-  it('retains a rejected lookup until the owning integration is invalidated', async function () {
+  it('shares a frontend failure and retries only on the next request', async function () {
+    const pending = Promise.withResolvers<{ id: string; secret: string }>();
+    const error = new Error('Temporary database failure');
+    lookup.onFirstCall().returns(pending.promise);
+    lookup.onSecondCall().resolves({ id: 'frontend-id', secret: 'recovered' });
+
+    const first = internalKeys.get('ghost-internal-frontend');
+    const second = internalKeys.get('ghost-internal-frontend');
+    assert.equal(first, second);
+    pending.reject(error);
+    await Promise.all([assert.rejects(first, error), assert.rejects(second, error)]);
+    sinon.assert.calledOnce(lookup);
+    assert.equal(internalKeys.has('ghost-internal-frontend'), false);
+
+    assert.equal(await getFrontendKey(), 'recovered');
+    assert.equal(await getFrontendKey(), 'recovered');
+    sinon.assert.calledTwice(lookup);
+    sinon.assert.alwaysCalledWithExactly(lookup, 'ghost-internal-frontend', 'content');
+  });
+
+  it('propagates persistent frontend failures without retrying in a loop', async function () {
+    const failure = new Error('Database unavailable');
+    lookup.rejects(failure);
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      await assert.rejects(internalKeys.get('ghost-internal-frontend'), failure);
+      assert.equal(internalKeys.has('ghost-internal-frontend'), false);
+      assert.equal(lookup.callCount, attempt);
+    }
+  });
+
+  it('does not evict a replacement when an old frontend lookup rejects', async function () {
+    const pending = Promise.withResolvers<{ id: string; secret: string }>();
+    lookup.onFirstCall().returns(pending.promise);
+    lookup.onSecondCall().resolves({ id: 'frontend-id', secret: 'rotated' });
+    const old = internalKeys.get('ghost-internal-frontend');
+    internalKeys.clear();
+    const current = internalKeys.get('ghost-internal-frontend');
+    pending.reject(new Error('Late failure'));
+    await assert.rejects(old, /Late failure/);
+    assert.equal(internalKeys.get('ghost-internal-frontend'), current);
+    assert.equal(await getFrontendKey(), 'rotated');
+    sinon.assert.calledTwice(lookup);
+  });
+
+  it('retains a rejected scheduler lookup until the owning integration is invalidated', async function () {
     const failure = new Error('Internal integration is unavailable');
     lookup.onFirstCall().rejects(failure);
     const replacement = { id: 'scheduler-id', secret: 'replacement' };

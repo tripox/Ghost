@@ -7,7 +7,7 @@ import type { SpamPrevention } from '../../web/shared/middleware/api/spam-preven
 import urlUtils from '../../../shared/url-utils';
 import type { Req } from '../../auth/session/session-service';
 
-const passkeys = require('../../services/passkeys');
+const passkeys = require('../../services/passkeys').default;
 const {
   authenticationRequestSchema,
   passkeyIdParamsSchema,
@@ -172,7 +172,7 @@ const controller = {
     ) {
       try {
         const origin = urlUtils.getAdminOrigin();
-        const credentials = await passkeys.list({
+        const credentials = await passkeys.service.list({
           userId: req.user.id,
           rpID: new URL(origin).hostname,
         });
@@ -190,13 +190,13 @@ const controller = {
     ) {
       try {
         const origin = urlUtils.getAdminOrigin();
-        const { options } = await passkeys.registrationOptions({
+        const { options } = await passkeys.service.registrationOptions({
           userId: req.user.id,
           email: req.user.get('email'),
           name: req.user.get('name'),
           origin,
         });
-        req.session.passkey_registration_ceremony = passkeys.createCeremonyToken({
+        req.session.passkey_registration_ceremony = passkeys.service.createCeremonyToken({
           challenge: options.challenge,
           purpose: 'staff-registration',
           subjectId: req.user.id,
@@ -223,7 +223,7 @@ const controller = {
         const ceremonyToken = req.session.passkey_registration_ceremony;
         req.session.passkey_registration_ceremony = undefined;
         const ceremony = ceremonyToken
-          ? passkeys.verifyCeremonyToken(ceremonyToken, {
+          ? passkeys.service.verifyCeremonyToken(ceremonyToken, {
               purpose: 'staff-registration',
               subjectId: req.user.id,
             })
@@ -234,7 +234,7 @@ const controller = {
           });
         }
         const origin = urlUtils.getAdminOrigin();
-        const credential = await passkeys.register({
+        const credential = await passkeys.service.register({
           userId: req.user.id,
           origin,
           expectedChallenge: ceremony.challenge,
@@ -266,7 +266,7 @@ const controller = {
           throw new errors.NotFoundError({ message: 'Passkey not found.' });
         }
         const origin = urlUtils.getAdminOrigin();
-        const removed = await passkeys.remove({
+        const removed = await passkeys.service.remove({
           id: params.data.id,
           userId: req.user.id,
           rpID: new URL(origin).hostname,
@@ -287,13 +287,15 @@ const controller = {
       next: NextFunction,
     ) {
       try {
-        const user = await auth.session.sessionService.getUserForSession(req, res);
+        const user = isBetterAuth
+          ? null
+          : await auth.session.sessionService.getUserForSession(req, res);
         const origin = urlUtils.getAdminOrigin();
-        const { options } = await passkeys.authenticationOptions({
+        const { options } = await passkeys.service.authenticationOptions({
           userId: user?.id,
           origin,
         });
-        const ceremony = passkeys.createCeremonyToken({
+        const ceremony = passkeys.service.createCeremonyToken({
           challenge: options.challenge,
           purpose: 'staff-authentication',
           subjectId: user?.id,
@@ -317,8 +319,10 @@ const controller = {
             message: 'Passkey authentication failed.',
           });
         }
-        const user = await auth.session.sessionService.getUserForSession(req, res);
-        const ceremony = passkeys.verifyCeremonyToken(request.data.ceremony, {
+        const user = isBetterAuth
+          ? null
+          : await auth.session.sessionService.getUserForSession(req, res);
+        const ceremony = passkeys.service.verifyCeremonyToken(request.data.ceremony, {
           purpose: 'staff-authentication',
           subjectId: user?.id,
         });
@@ -328,7 +332,7 @@ const controller = {
           });
         }
         const origin = urlUtils.getAdminOrigin();
-        const result = await passkeys.authenticate({
+        const result = await passkeys.service.authenticate({
           origin,
           expectedChallenge: ceremony.challenge,
           response: request.data.response,
@@ -361,7 +365,16 @@ const controller = {
             message: 'Passkey authentication failed.',
           });
         }
-        await auth.session.sessionService.createVerifiedSessionForUser(req, res, passkeyUser);
+        if (isBetterAuth) {
+          const getStaffSessions = require('../../auth/better-auth/staff-sessions').default;
+          const cookies = await getStaffSessions().createVerifiedSession(passkeyUser.id, {
+            ipAddress: req.ip,
+            userAgent: req.get('user-agent'),
+          });
+          res.append('Set-Cookie', cookies);
+        } else {
+          await auth.session.sessionService.createVerifiedSessionForUser(req, res, passkeyUser);
+        }
         res.sendStatus(201);
       } catch (error) {
         next(error);

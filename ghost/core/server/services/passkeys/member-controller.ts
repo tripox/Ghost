@@ -1,7 +1,7 @@
 const errors = require('@tryghost/errors');
 const models = require('../../models');
 const membersService = require('../members');
-const passkeys = require('./index');
+const passkeys = require('./index').default;
 const urlUtils = require('../../../shared/url-utils').default;
 import type * as express from 'express';
 import {
@@ -51,7 +51,7 @@ module.exports = {
     try {
       const member = await authenticatedMember(req, res);
       const origin = memberOrigin();
-      const credentials = await passkeys.list({
+      const credentials = await passkeys.service.list({
         memberId: member.id,
         rpID: new URL(origin).hostname,
       });
@@ -65,13 +65,13 @@ module.exports = {
     try {
       const member = await authenticatedMember(req, res);
       const origin = memberOrigin();
-      const { options } = await passkeys.registrationOptions({
+      const { options } = await passkeys.service.registrationOptions({
         memberId: member.id,
         email: member.email,
         name: member.name,
         origin,
       });
-      const ceremony = passkeys.createCeremonyToken({
+      const ceremony = passkeys.service.createCeremonyToken({
         challenge: options.challenge,
         purpose: 'member-registration',
         subjectId: member.id,
@@ -95,7 +95,7 @@ module.exports = {
           message: 'Invalid passkey registration request.',
         });
       }
-      const ceremony = passkeys.verifyCeremonyToken(request.data.ceremony, {
+      const ceremony = passkeys.service.verifyCeremonyToken(request.data.ceremony, {
         purpose: 'member-registration',
         subjectId: member.id,
       });
@@ -104,7 +104,7 @@ module.exports = {
           message: 'Passkey registration challenge expired.',
         });
       }
-      const credential = await passkeys.register({
+      const credential = await passkeys.service.register({
         memberId: member.id,
         origin: memberOrigin(),
         expectedChallenge: ceremony.challenge,
@@ -132,7 +132,7 @@ module.exports = {
         throw new errors.NotFoundError({ message: 'Passkey not found.' });
       }
       const origin = memberOrigin();
-      const removed = await passkeys.remove({
+      const removed = await passkeys.service.remove({
         id: params.data.id,
         memberId: member.id,
         rpID: new URL(origin).hostname,
@@ -152,10 +152,10 @@ module.exports = {
     next: express.NextFunction,
   ) {
     try {
-      const { options } = await passkeys.authenticationOptions({
+      const { options } = await passkeys.service.authenticationOptions({
         origin: memberOrigin(),
       });
-      const ceremony = passkeys.createCeremonyToken({
+      const ceremony = passkeys.service.createCeremonyToken({
         challenge: options.challenge,
         purpose: 'member-authentication',
       });
@@ -177,7 +177,7 @@ module.exports = {
           message: 'Passkey authentication failed.',
         });
       }
-      const ceremony = passkeys.verifyCeremonyToken(request.data.ceremony, {
+      const ceremony = passkeys.service.verifyCeremonyToken(request.data.ceremony, {
         purpose: 'member-authentication',
       });
       if (!ceremony) {
@@ -185,7 +185,7 @@ module.exports = {
           message: 'Passkey authentication challenge expired.',
         });
       }
-      const result = await passkeys.authenticate({
+      const result = await passkeys.service.authenticate({
         origin: memberOrigin(),
         expectedChallenge: ceremony.challenge,
         response: request.data.response,

@@ -397,5 +397,9 @@
     "This passkey is already registered.": "",
     "Unable to add passkey. Please try again.": "",
     "Unable to remove passkey. Please try again.": "",
-    "Waiting for passkey...": ""
+    "Waiting for passkey...": "",
+    "Manage your sign-in methods": "",
+    "Added {date}": "",
+    "Remove": "",
+    "MacBook Touch ID": ""
 }

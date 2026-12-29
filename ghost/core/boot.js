@@ -150,6 +150,9 @@ async function initCore({ ghostServer, config, site, startShared, startBetterAut
   await internalKeys.init();
   debug('End: Internal Keys Service');
 
+  const passkeys = require('./server/services/passkeys').default;
+  await passkeys.init();
+
   debug('Begin: i18n');
   const i18n = require('./shared/i18n');
   await i18n.init({ events: require('./server/lib/common/events') });

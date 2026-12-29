@@ -509,14 +509,14 @@ module.exports = function apiRoutes() {
     '/session/passkeys/authentication',
     mw.parseAnonymousBody,
     shared.middleware.rateLimiting.globalBlock,
-    auth.session.initSession,
+    ...(isBetterAuth ? [betterAuthAdminOrigin()] : [auth.session.initSession]),
     http(api.session.beginPasskeyAuthentication),
   );
   router.put(
     '/session/passkeys/authentication',
     mw.parseAnonymousBody,
     shared.middleware.rateLimiting.globalBlock,
-    auth.session.initSession,
+    ...(isBetterAuth ? [betterAuthAdminOrigin()] : [auth.session.initSession]),
     http(api.session.finishPasskeyAuthentication),
   );
 

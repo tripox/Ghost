@@ -80,7 +80,6 @@ type Passkey = z.infer<typeof passkeySchema>;
 
 const PasskeysForm: React.FC = () => {
   const [passkeys, setPasskeys] = useState<Passkey[]>([]);
-  const [supported, setSupported] = useState(false);
   const [available, setAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   const [passkeyName, setPasskeyName] = useState('');
@@ -93,7 +92,6 @@ const PasskeysForm: React.FC = () => {
     if (!browserSupportsWebAuthn()) {
       return;
     }
-    setSupported(true);
     const body = passkeyListResponseSchema.parse(await fetchApi<unknown>(endpoint));
     setPasskeys(body.passkeys);
     setAvailable(true);
@@ -153,7 +151,7 @@ const PasskeysForm: React.FC = () => {
     }
   };
 
-  if (!supported || !available) {
+  if (!available) {
     return null;
   }
 

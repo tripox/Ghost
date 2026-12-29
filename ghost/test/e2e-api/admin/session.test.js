@@ -17,7 +17,7 @@ const storedSessionIds = () =>
     : knex('sessions').pluck('session_id');
 
 const models = require('../../../core/server/models');
-const passkeys = require('../../../core/server/services/passkeys');
+const passkeys = require('../../../core/server/services/passkeys').default;
 const urlUtils = require('../../../core/shared/url-utils').default;
 const sinon = require('sinon');
 const authenticationResponse = {
@@ -163,17 +163,17 @@ describe('Sessions API', function () {
     });
     nodeAssert.equal(activeUser.isActive(), true);
     const activeUserId = activeUser.get('id');
-    sinon.stub(passkeys, 'authenticationOptions').resolves({
+    sinon.stub(passkeys.service, 'authenticationOptions').resolves({
       options: { challenge: 'passwordless-staff-challenge' },
     });
-    sinon.stub(passkeys, 'createCeremonyToken').returns('signed-staff-ceremony');
-    sinon.stub(passkeys, 'verifyCeremonyToken').returns({
+    sinon.stub(passkeys.service, 'createCeremonyToken').returns('signed-staff-ceremony');
+    sinon.stub(passkeys.service, 'verifyCeremonyToken').returns({
       id: 'staff-ceremony-id',
       challenge: 'passwordless-staff-challenge',
       issued: Date.now(),
       subjectId: null,
     });
-    const authenticate = sinon.stub(passkeys, 'authenticate').resolves({ userId: activeUserId });
+    const authenticate = sinon.stub(passkeys.service, 'authenticate').resolves({ userId: activeUserId });
 
     const { body } = await agent.post('session/passkeys/authentication').expectStatus(200);
     nodeAssert.equal(body.challenge, 'passwordless-staff-challenge');

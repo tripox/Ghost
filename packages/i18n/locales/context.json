@@ -595,5 +595,9 @@
     "This passkey is already registered.": "Error shown when a member tries to register an existing passkey",
     "Unable to add passkey. Please try again.": "Error shown when passkey registration fails in Portal",
     "Unable to remove passkey. Please try again.": "Error shown when passkey removal fails in Portal",
-    "Waiting for passkey...": "Loading label while Portal waits for passkey authentication"
+    "Waiting for passkey...": "Loading label while Portal waits for passkey authentication",
+    "Manage your sign-in methods": "Link description for managing passkeys in Portal",
+    "Added {date}": "Creation date shown under a saved passkey in Portal",
+    "Remove": "Button for deleting a saved passkey in Portal",
+    "MacBook Touch ID": "Example passkey name in Portal"
 }

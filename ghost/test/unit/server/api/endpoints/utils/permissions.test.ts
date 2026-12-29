@@ -34,9 +34,16 @@ const REFUSED_FOR_APPS = [
   'presence.leave',
   'presence.poll',
   'schedules.publish',
-  // All but session.delete are mounted without authentication, so no app reaches them
+  // Login challenges are anonymous. Staff passkey management uses authAdminApi
+  // and scopes credentials to the current staff user rather than an app action.
   'session.add',
+  'session.beginPasskeyAuthentication',
+  'session.beginPasskeyRegistration',
   'session.delete',
+  'session.finishPasskeyAuthentication',
+  'session.finishPasskeyRegistration',
+  'session.passkeys',
+  'session.removePasskey',
   'session.sendVerification',
   'session.verify',
   'slack.sendTest',

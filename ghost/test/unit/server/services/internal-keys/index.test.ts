@@ -71,7 +71,10 @@ describe('Internal keys root', function () {
     const second = internalKeys.get('ghost-internal-frontend');
     assert.equal(first, second);
     pending.reject(error);
-    await Promise.all([assert.rejects(first, error), assert.rejects(second, error)]);
+    await Promise.all([
+      assert.rejects(first, (thrown) => thrown === error),
+      assert.rejects(second, (thrown) => thrown === error),
+    ]);
     sinon.assert.calledOnce(lookup);
     assert.equal(internalKeys.has('ghost-internal-frontend'), false);
 
@@ -85,7 +88,8 @@ describe('Internal keys root', function () {
     const failure = new Error('Database unavailable');
     lookup.rejects(failure);
     for (let attempt = 1; attempt <= 2; attempt++) {
-      await assert.rejects(internalKeys.get('ghost-internal-frontend'), failure);
+      const request = internalKeys.get('ghost-internal-frontend');
+      await assert.rejects(request, (thrown) => thrown === failure);
       assert.equal(internalKeys.has('ghost-internal-frontend'), false);
       assert.equal(lookup.callCount, attempt);
     }

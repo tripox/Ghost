@@ -163,17 +163,18 @@ describe('Sessions API', function () {
     });
     nodeAssert.equal(activeUser.isActive(), true);
     const activeUserId = activeUser.get('id');
-    sinon.stub(passkeys.service, 'authenticationOptions').resolves({
+    const service = passkeys.service;
+    sinon.stub(service, 'authenticationOptions').resolves({
       options: { challenge: 'passwordless-staff-challenge' },
     });
-    sinon.stub(passkeys.service, 'createCeremonyToken').returns('signed-staff-ceremony');
-    sinon.stub(passkeys.service, 'verifyCeremonyToken').returns({
+    sinon.stub(service, 'createCeremonyToken').returns('signed-staff-ceremony');
+    sinon.stub(service, 'verifyCeremonyToken').returns({
       id: 'staff-ceremony-id',
       challenge: 'passwordless-staff-challenge',
       issued: Date.now(),
       subjectId: null,
     });
-    const authenticate = sinon.stub(passkeys.service, 'authenticate').resolves({ userId: activeUserId });
+    const authenticate = sinon.stub(service, 'authenticate').resolves({ userId: activeUserId });
 
     const { body } = await agent.post('session/passkeys/authentication').expectStatus(200);
     nodeAssert.equal(body.challenge, 'passwordless-staff-challenge');

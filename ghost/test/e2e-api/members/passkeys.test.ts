@@ -77,16 +77,17 @@ describe('Member passkeys API', function () {
 
   it('creates a member session after successful passkey authentication', async function () {
     const member = await models.Member.findOne({ email: 'member1@test.com' });
-    sinon.stub(passkeys.service, 'authenticationOptions').resolves({
+    const service = passkeys.service;
+    sinon.stub(service, 'authenticationOptions').resolves({
       options: { challenge: 'member-authentication-challenge' },
     });
-    sinon.stub(passkeys.service, 'createCeremonyToken').returns('signed-member-ceremony');
-    sinon.stub(passkeys.service, 'verifyCeremonyToken').returns({
+    sinon.stub(service, 'createCeremonyToken').returns('signed-member-ceremony');
+    sinon.stub(service, 'verifyCeremonyToken').returns({
       id: 'member-ceremony-id',
       challenge: 'member-authentication-challenge',
       issued: Date.now(),
     });
-    const authenticate = sinon.stub(passkeys.service, 'authenticate').resolves({ memberId: member.id });
+    const authenticate = sinon.stub(service, 'authenticate').resolves({ memberId: member.id });
 
     const beginToken = await integrityToken();
     const { body } = await membersAgent

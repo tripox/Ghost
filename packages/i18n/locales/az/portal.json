@@ -374,5 +374,20 @@
     "Your subscription has been canceled and will expire on {expiryDate}.": "Abunəliyiniz ləğv edilib və {expiryDate} tarixində bitəcək.",
     "Your subscription will expire on {expiryDate}": "Abunəliyiniz {expiryDate} tarixində bitəcək",
     "Your subscription will renew on {renewalDate}": "Abunəliyiniz {renewalDate} tarixində yenilənəcək",
-    "Your subscription will start on {subscriptionStart}": "Abunəliyiniz {subscriptionStart} tarixində başlayacaq"
+    "Your subscription will start on {subscriptionStart}": "Abunəliyiniz {subscriptionStart} tarixində başlayacaq",
+    "Add passkey": "",
+    "Passkey name": "",
+    "Passkey sign in failed. You can still use an email link.": "",
+    "Passkeys": "",
+    "Passkeys are not available in this browser.": "",
+    "Sign in with Touch ID, Face ID, your device PIN, or a security key.": "",
+    "Sign in with a passkey →": "",
+    "This passkey is already registered.": "",
+    "Unable to add passkey. Please try again.": "",
+    "Unable to remove passkey. Please try again.": "",
+    "Waiting for passkey...": "",
+    "Manage your sign-in methods": "",
+    "Added {date}": "",
+    "Remove": "",
+    "MacBook Touch ID": ""
 }

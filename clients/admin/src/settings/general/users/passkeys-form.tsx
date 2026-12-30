@@ -89,16 +89,26 @@ const PasskeysForm: React.FC = () => {
   const hasValidPasskeyName = Boolean(trimmedPasskeyName);
 
   const load = useCallback(async () => {
-    if (!browserSupportsWebAuthn()) {
-      return;
-    }
     const body = passkeyListResponseSchema.parse(await fetchApi<unknown>(endpoint));
-    setPasskeys(body.passkeys);
-    setAvailable(true);
+    return body.passkeys;
   }, [endpoint, fetchApi]);
 
   useEffect(() => {
-    void load().catch(() => undefined);
+    if (!browserSupportsWebAuthn()) {
+      return;
+    }
+    let active = true;
+    void load()
+      .then((credentials) => {
+        if (active) {
+          setPasskeys(credentials);
+          setAvailable(true);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, [load]);
 
   const addPasskey = async () => {
@@ -120,7 +130,7 @@ const PasskeysForm: React.FC = () => {
           body: JSON.stringify({ response, name: trimmedPasskeyName }),
         }),
       );
-      await load();
+      setPasskeys(await load());
       setPasskeyName('');
       toast.success('Passkey added');
     } catch (error) {

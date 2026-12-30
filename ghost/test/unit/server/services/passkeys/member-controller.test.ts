@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const sinon = require('sinon');
 const errors = require('@tryghost/errors');
 const membersService = require('../../../../../core/server/services/members');
-const memberController = require('../../../../../core/server/services/passkeys/member-controller');
+const memberController = require('../../../../../core/server/web/members/passkeys');
 
 describe('Passkey member controller', function () {
   let oldSSR: any;

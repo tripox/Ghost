@@ -33,6 +33,7 @@ describe('Settings permissions', () => {
   for (const role of ['Author', 'Contributor']) {
     it(`shows ${role.toLowerCase()}s only their own profile`, async () => {
       fakeSettingsScreens();
+      fakeAdminEndpoint('GET', '/session/passkeys', { passkeys: [] });
       fakeAdminEndpoint('GET', '/users/me/token/', { apiKey: null });
       await renderAdminApp('/settings/staff/owner', {
         boot: { browseMe: { response: currentUserWithRole(role) } },

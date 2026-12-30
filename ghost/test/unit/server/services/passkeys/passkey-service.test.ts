@@ -39,6 +39,9 @@ describe('PasskeyService', function () {
   beforeEach(function () {
     clock = sinon.useFakeTimers({ now: new Date('2026-08-25T12:00:00Z') });
     service = new PasskeyService({
+      db,
+      models,
+      loadWebAuthn: () => import('@simplewebauthn/server'),
       getSecret: () => 'test-secret',
       getSiteTitle: () => 'Test site',
     });

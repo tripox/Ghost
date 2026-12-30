@@ -5,7 +5,7 @@ const sinon = require('sinon');
 const { agentProvider, fixtureManager } = require('../../utils/e2e-framework');
 const models = require('../../../core/server/models');
 const membersService = require('../../../core/server/services/members');
-const passkeys = require('../../../core/server/services/passkeys');
+const passkeys = require('../../../core/server/services/passkeys').default;
 const urlUtils = require('../../../core/shared/url-utils').default;
 
 const authenticationResponse = {
@@ -77,16 +77,17 @@ describe('Member passkeys API', function () {
 
   it('creates a member session after successful passkey authentication', async function () {
     const member = await models.Member.findOne({ email: 'member1@test.com' });
-    sinon.stub(passkeys, 'authenticationOptions').resolves({
+    const service = passkeys.service;
+    sinon.stub(service, 'authenticationOptions').resolves({
       options: { challenge: 'member-authentication-challenge' },
     });
-    sinon.stub(passkeys, 'createCeremonyToken').returns('signed-member-ceremony');
-    sinon.stub(passkeys, 'verifyCeremonyToken').returns({
+    sinon.stub(service, 'createCeremonyToken').returns('signed-member-ceremony');
+    sinon.stub(service, 'verifyCeremonyToken').returns({
       id: 'member-ceremony-id',
       challenge: 'member-authentication-challenge',
       issued: Date.now(),
     });
-    const authenticate = sinon.stub(passkeys, 'authenticate').resolves({ memberId: member.id });
+    const authenticate = sinon.stub(service, 'authenticate').resolves({ memberId: member.id });
 
     const beginToken = await integrityToken();
     const { body } = await membersAgent

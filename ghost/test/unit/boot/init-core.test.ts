@@ -9,6 +9,7 @@ function createCoreHarness({ isBetterAuth = false } = {}) {
     syncEmailSettings: sinon.stub().resolves(),
   };
   const signingKeys = { init: sinon.stub().resolves() };
+  const passkeys = { init: sinon.stub().resolves() };
   const i18n = { init: sinon.stub().resolves() };
   const giftLinks = { init: sinon.stub().resolves() };
   const betterAuthInstance = { name: 'Better Auth instance' };
@@ -37,6 +38,7 @@ function createCoreHarness({ isBetterAuth = false } = {}) {
     './server/services/signing-keys': { default: signingKeys },
     './server/services/internal-keys': { default: { init() {} } },
     './server/lib/common/events': {},
+    './server/services/passkeys': { default: passkeys },
     './shared/i18n': i18n,
     './server/auth': { isBetterAuth },
     './server/services/gift-links': { default: giftLinks },
@@ -59,6 +61,7 @@ function createCoreHarness({ isBetterAuth = false } = {}) {
     uploads,
     settings,
     signingKeys,
+    passkeys,
     i18n,
     startBetterAuth,
     registerBetterAuth,
@@ -159,7 +162,12 @@ it('waits for Better Auth to start under its engine, after settings and before c
   try {
     await setImmediate();
     sinon.assert.calledOnce(boot.startBetterAuth);
-    sinon.assert.callOrder(boot.settings.init, boot.i18n.init, boot.startBetterAuth);
+    sinon.assert.callOrder(
+      boot.settings.init,
+      boot.passkeys.init,
+      boot.i18n.init,
+      boot.startBetterAuth,
+    );
     sinon.assert.notCalled(boot.registerBetterAuth);
     sinon.assert.notCalled(boot.giftLinks.init);
     assert.equal(completed, false);

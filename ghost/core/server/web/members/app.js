@@ -15,7 +15,7 @@ const accountRoutes = require('./account');
 const commentRouter = require('../comments');
 const announcementRouter = require('../announcement');
 const corsMiddleware = require('./middleware/cors');
-const memberPasskeys = require('../../services/passkeys/member-controller');
+const memberPasskeys = require('./passkeys');
 
 const parseJson = shared.middleware.parseJsonBody({ limit: '100kb' });
 
@@ -134,7 +134,6 @@ module.exports = function setupMembersApp() {
     parseJson,
     middleware.verifyIntegrityToken,
     shared.middleware.rateLimiting.otcVerificationEnumeration,
-    shared.middleware.rateLimiting.otcVerification,
     // NOTE: this is wrapped in a function to ensure we always go via the getter
     function lazyVerifyOTCMw(req, res, next) {
       return membersService.api.middleware.verifyOTC(req, res, next);

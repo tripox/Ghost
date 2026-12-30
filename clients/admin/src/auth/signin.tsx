@@ -142,8 +142,8 @@ export default function Signin() {
           <button
             className="text-center font-semibold text-foreground"
             disabled={passkeyBusy || !browserSupportsWebAuthn()}
-            onClick={() => void signInWithPasskey()}
             type="button"
+            onClick={() => void signInWithPasskey()}
           >
             {passkeyBusy ? 'Waiting for passkey…' : 'Use a passkey'}
           </button>
@@ -153,11 +153,11 @@ export default function Signin() {
           <button
             className="text-center text-muted-foreground"
             disabled={passkeyBusy}
+            type="button"
             onClick={() => {
               setFlowError('');
               setPasskeyRequired(false);
             }}
-            type="button"
           >
             Back to sign in
           </button>
@@ -218,8 +218,8 @@ export default function Signin() {
               <button
                 className="text-center font-semibold text-foreground"
                 disabled={passkeyBusy || submitState === 'running'}
-                onClick={() => void signInWithPasskey()}
                 type="button"
+                onClick={() => void signInWithPasskey()}
               >
                 {passkeyBusy ? 'Waiting for passkey…' : 'Sign in with a passkey'}
               </button>

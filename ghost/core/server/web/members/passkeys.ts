@@ -1,14 +1,14 @@
 const errors = require('@tryghost/errors');
 const models = require('../../models');
-const membersService = require('../members');
-const passkeys = require('./index').default;
+const membersService = require('../../services/members');
+const passkeys = require('../../services/passkeys').default;
 const urlUtils = require('../../../shared/url-utils').default;
 import type * as express from 'express';
 import {
   memberAuthenticationRequestSchema,
   memberRegistrationRequestSchema,
   passkeyIdParamsSchema,
-} from './schema';
+} from '../../services/passkeys/schema';
 
 function memberOrigin() {
   return new URL(urlUtils.getSiteUrl()).origin;

@@ -15,7 +15,7 @@ const accountRoutes = require('./account');
 const commentRouter = require('../comments');
 const announcementRouter = require('../announcement');
 const corsMiddleware = require('./middleware/cors');
-const memberPasskeys = require('../../services/passkeys/member-controller');
+const memberPasskeys = require('./passkeys');
 
 const parseJson = shared.middleware.parseJsonBody({ limit: '100kb' });
 

@@ -1,9 +1,8 @@
 const crypto = require('node:crypto');
 const errors = require('@tryghost/errors');
-const models = require('../../models');
-const db = require('../../data/db');
+import type { Knex } from 'knex';
+import type * as WebAuthn from '@simplewebauthn/server';
 import ObjectId from 'bson-objectid';
-import type { AuthenticatorTransportFuture } from '@simplewebauthn/server';
 import {
   authenticationResponseSchema,
   ceremonySchema,
@@ -124,7 +123,7 @@ function isDuplicateCeremonyError(error: unknown) {
   );
 }
 
-function decodeTransports(value: unknown): AuthenticatorTransportFuture[] | undefined {
+function decodeTransports(value: unknown): WebAuthn.AuthenticatorTransportFuture[] | undefined {
   if (typeof value !== 'string' || !value) {
     return undefined;
   }
@@ -148,23 +147,36 @@ function publicCredential(model: CredentialModel) {
   };
 }
 
-class PasskeyService {
-  private getSecret: () => string;
-  private getSiteTitle: () => string | undefined;
+type Dependencies = {
+  db: { knex: Knex };
+  models: {
+    PasskeyCredentials: {
+      forge(): {
+        query(method: 'where', filter: Record<string, unknown>): {
+          fetch(): Promise<CredentialCollection>;
+        };
+      };
+    };
+    PasskeyCredential: {
+      add(data: Record<string, unknown>, options: { transacting: Knex }): Promise<CredentialModel>;
+      findOne(filter: Record<string, string>): Promise<CredentialModel | null>;
+      destroy(filter: { id: string }): Promise<unknown>;
+    };
+  };
+  loadWebAuthn: () => Promise<typeof WebAuthn>;
+  getSecret: () => string;
+  getSiteTitle: () => string | undefined;
+};
 
-  constructor({
-    getSecret,
-    getSiteTitle,
-  }: {
-    getSecret: () => string;
-    getSiteTitle: () => string | undefined;
-  }) {
-    this.getSecret = getSecret;
-    this.getSiteTitle = getSiteTitle;
+class PasskeyService {
+  private readonly deps: Dependencies;
+
+  constructor(deps: Dependencies) {
+    this.deps = deps;
   }
 
   async webAuthn() {
-    return import('@simplewebauthn/server');
+    return this.deps.loadWebAuthn();
   }
 
   relyingParty(origin: string) {
@@ -178,7 +190,7 @@ class PasskeyService {
     return {
       origin: parsed.origin,
       rpID: parsed.hostname,
-      rpName: this.getSiteTitle() || 'Ghost',
+      rpName: this.deps.getSiteTitle() || 'Ghost',
     };
   }
 
@@ -188,7 +200,7 @@ class PasskeyService {
     rpID,
   }: CredentialLookup): Promise<CredentialCollection> {
     const where = userId ? { user_id: userId, rp_id: rpID } : { member_id: memberId, rp_id: rpID };
-    return models.PasskeyCredentials.forge().query('where', where).fetch();
+    return this.deps.models.PasskeyCredentials.forge().query('where', where).fetch();
   }
 
   async list(options: CredentialLookup) {
@@ -240,6 +252,7 @@ class PasskeyService {
     ceremonyId,
     ceremonyExpires,
   }: RegisterInput) {
+    const { db, models } = this.deps;
     const parsedResponse = registrationResponseSchema.safeParse(response);
     if (!parsedResponse.success) {
       return null;
@@ -351,6 +364,7 @@ class PasskeyService {
     ceremonyId,
     ceremonyExpires,
   }: AuthenticateInput) {
+    const { db, models } = this.deps;
     const parsedResponse = authenticationResponseSchema.safeParse(response);
     if (!parsedResponse.success || !ceremonyId) {
       return null;
@@ -441,6 +455,7 @@ class PasskeyService {
   }
 
   async remove({ id, userId, memberId, rpID }: RemoveInput) {
+    const { models } = this.deps;
     const credential: CredentialModel | null = await models.PasskeyCredential.findOne({ id });
     const ownsCredential =
       credential &&
@@ -469,7 +484,7 @@ class PasskeyService {
       }),
     ).toString('base64url');
     const signature = crypto
-      .createHmac('sha256', this.getSecret())
+      .createHmac('sha256', this.deps.getSecret())
       .update(CEREMONY_HMAC_CONTEXT)
       .update(payload)
       .digest('base64url');
@@ -485,7 +500,7 @@ class PasskeyService {
       return null;
     }
     const expected = crypto
-      .createHmac('sha256', this.getSecret())
+      .createHmac('sha256', this.deps.getSecret())
       .update(CEREMONY_HMAC_CONTEXT)
       .update(payload)
       .digest('base64url');

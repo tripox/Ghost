@@ -152,7 +152,10 @@ type Dependencies = {
   models: {
     PasskeyCredentials: {
       forge(): {
-        query(method: 'where', filter: Record<string, unknown>): {
+        query(
+          method: 'where',
+          filter: Record<string, unknown>,
+        ): {
           fetch(): Promise<CredentialCollection>;
         };
       };
